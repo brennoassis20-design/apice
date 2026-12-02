@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-02-series-variadas",
+    "data": "2026-12-02",
+    "titulo": "Repetições diferentes por série e cluster set",
+    "texto": "Ao montar o treino, toque em \"Repetições diferentes por série ou cluster\" embaixo do exercício: cada série ganha a sua caixa (ex.: 15, 12, 8, 8). O botão Cluster transforma a série em mini-séries, como 5+5+5. O aluno vê a meta de cada série e o cluster conta no volume do treino."
+  },
+  {
     "id": "2026-11-27-meu-plano",
     "data": "2026-11-27",
     "titulo": "Meu plano no perfil",

@@ -260,6 +260,14 @@ a.btn{text-decoration:none}
 .edx .fld label{margin-bottom:4px;font-size:11px}
 .edx .fld input,.edx .fld select{background:var(--s1);height:44px;padding:0 12px}
 .edx-o{margin-top:8px}
+.edx-p{margin-top:8px}
+.pser{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;margin-bottom:6px}
+.pser span{font-size:12px;color:var(--mute);font-weight:600}
+.edx .pser input{background:var(--s1);height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);color:var(--bone);width:100%}
+.pser .mini{padding:0 12px;height:40px;background:var(--s3);font-size:12px}
+.pser .mini.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.phint{font-size:11px;color:var(--mute);line-height:1.45;margin:2px 0 4px}
+.lnk{font-size:13px;font-weight:600;color:var(--acc);padding:6px 0;background:none}
 .stp{display:flex;align-items:center;justify-content:space-between;height:44px;border-radius:14px;background:var(--s1);border:1px solid var(--line)}
 .stp button{width:44px;height:44px;font-size:22px;font-weight:700;color:var(--bone)}
 .stp b{font-size:16px}
@@ -595,6 +603,10 @@ const fmtTs=s=>s?new Date(s).toLocaleDateString('pt-BR'):'';
 const diasEntre=(a,b)=>Math.round((dt(b)-dt(a))/864e5);
 const addDias=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
 const nf=(n,d=1)=>Number(n).toFixed(d).replace('.',',');
+const isCluster=s=>/\d\s*\+\s*\d/.test(String(s==null?'':s));
+const repsNum=s=>{if(isCluster(s))return(String(s).match(/\d+/g)||[]).reduce((a,b)=>a+Number(b),0);const n=pnum(s);return isFinite(n)?n:null};
+const planoTxt=pl=>pl.map(r=>isCluster(r)?String(r).replace(/\s/g,'')+' cluster':String(r)).join(' · ');
+const planoDe=x=>Array.isArray(x&&x.plano)&&x.plano.length?x.plano.map(r=>String(r==null?'':r).trim()).slice(0,12):null;
 const pnum=s=>{s=String(s==null?'':s).trim().replace(',','.');if(s==='')return null;const n=Number(s);return isFinite(n)?n:NaN};
 const f1=n=>n.toFixed(1);
 const ini=n=>String(n||'?').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
@@ -1868,8 +1880,8 @@ V.prog=v=>{
   ${p.dias.map(d=>`<div class="day"><div class="day-h"><div><b>${d.n}</b><small style="display:block">${d.f}</small></div><small>${d.ex.length} exercícios</small></div><div class="day-b">${d.ex.map(k=>exRow(k,v.n)).join('')}</div></div>`).join('')}`;
 };
 function exRow(k,nivel){const i=exInfo(k),e=EX[k];return`<div class="row ex-row" onclick="go({type:'ex',k:'${esc(k)}',n:'${nivel||''}'})"><div class="thumb">${exThumb(k)}</div><div class="t"><b>${esc(i.nome)}</b><small>${nivel&&e?`<b>${e.pres[nivel]}</b> · `:''}${esc(i.grupo)}${i.equip?' · '+esc(i.equip):''}${i.proprio?' · seu exercício':''}</small></div><span class="chev">${I.chev}</span></div>`}
-function fichaRow(it,i){const inf=exInfo(it.chave),n=Number(it.series)||0;
-  return`<div class="row ex-row" onclick="go({type:'ex',k:'${esc(it.chave)}',n:''})"><div class="thumb">${exThumb(it.chave)}</div><div class="t"><b>${esc(inf.nome)}</b><small><b>${n} × ${esc(it.reps||'')}</b>${it.carga?' · '+esc(it.carga):''}${Number(it.descanso)>0?' · desc. '+esc(it.descanso)+' s':''}</small>${it.obs?`<small class="obsx">${esc(it.obs)}</small>`:''}</div><span class="chev">${I.chev}</span></div>`}
+function fichaRow(it,i){const inf=exInfo(it.chave),pl=planoDe(it),n=pl?pl.length:Number(it.series)||0;
+  return`<div class="row ex-row" onclick="go({type:'ex',k:'${esc(it.chave)}',n:''})"><div class="thumb">${exThumb(it.chave)}</div><div class="t"><b>${esc(inf.nome)}</b><small><b>${pl?esc(planoTxt(pl)):n+' × '+esc(it.reps||'')}</b>${it.carga?' · '+esc(it.carga):''}${Number(it.descanso)>0?' · desc. '+esc(it.descanso)+' s':''}</small>${it.obs?`<small class="obsx">${esc(it.obs)}</small>`:''}</div><span class="chev">${I.chev}</span></div>`}
 V.fichaver=()=>{
   const a=S.alunos[0],fs=a?fichasDe(a.id):[];
   return`<button class="back" onclick="back()">${I.back} Voltar</button>
@@ -1962,7 +1974,7 @@ V.treino=()=>{
   ${inf.anim?`<div class="stage tm-stage" onclick="go({type:'ex',k:'${esc(it.k)}',n:'${nivel}'})" aria-label="Ver execução">${stageSVG(it.k,EX[it.k],false)}</div>`:''}
   ${it.obs?`<div class="info">${I.msg}<div><b>Dica do seu personal</b><small>${esc(it.obs)}</small></div></div>`:''}
   <div class="card" style="padding:10px 14px 14px"><div class="sh"><span></span><span>${it.seg?'Segundos':'Reps'}</span><span>Carga (kg)</span><span></span></div>
-  ${f.series.map((x,n)=>`<div class="ser ${x.feito?'ok':''} ${n===prox&&!desc?'cur':''}"><span>${n+1}ª</span><input class="sin" inputmode="${it.seg?'numeric':'decimal'}" value="${esc(x.reps)}" placeholder="${esc(x.pr||(it.seg?'s':'reps'))}" oninput="setSer('${ik}',${n},'reps',this.value)" aria-label="Repetições da série ${n+1}"><input class="sin" inputmode="decimal" value="${esc(x.carga)}" placeholder="${esc(x.pc||'kg')}" oninput="setSer('${ik}',${n},'carga',this.value)" aria-label="Carga da série ${n+1} em kg"><button class="sok ${x.feito?'on':''}" onclick="serieAgora('${ik}',${n})" aria-label="Série ${n+1} feita" aria-pressed="${!!x.feito}">✓</button></div>`).join('')}
+  ${f.series.map((x,n)=>`<div class="ser ${x.feito?'ok':''} ${n===prox&&!desc?'cur':''}"><span>${n+1}ª</span><input class="sin" inputmode="${isCluster(x.pr)?'text':it.seg?'numeric':'decimal'}" value="${esc(x.reps)}" placeholder="${esc(x.pr||(it.seg?'s':'reps'))}" oninput="setSer('${ik}',${n},'reps',this.value)" aria-label="Repetições da série ${n+1}"><input class="sin" inputmode="decimal" value="${esc(x.carga)}" placeholder="${esc(x.pc||'kg')}" oninput="setSer('${ik}',${n},'carga',this.value)" aria-label="Carga da série ${n+1} em kg"><button class="sok ${x.feito?'on':''}" onclick="serieAgora('${ik}',${n})" aria-label="Série ${n+1} feita" aria-pressed="${!!x.feito}">✓</button></div>`).join('')}
   </div>
   ${i>0?`<button class="lnk" style="margin-top:4px" onclick="irEx(${i-1})">${I.back} Exercício anterior</button>`:''}
   <div class="tm-bar">${bar}</div></div>`;
@@ -1998,7 +2010,7 @@ V.hoje=()=>{
    <div class="thumb" onclick="go({type:'ex',k:'${esc(it.k)}',n:'${nivel}'})" aria-label="Ver execução de ${esc(inf.nome)}">${exThumb(it.k)}</div>
    <div class="t" style="cursor:pointer" onclick="abrirEx('${ik}')" aria-expanded="${op}"><b style="${f.feito?'color:var(--mute)':''}">${esc(inf.nome)}</b><small><b>${esc(it.pres)}</b>${resumo}</small>${it.obs?`<small class="obsx">${esc(it.obs)}</small>`:''}</div>
    <span style="color:var(--dim);transform:rotate(${op?90:0}deg);display:grid" onclick="abrirEx('${ik}')" aria-hidden="true">${I.chev}</span></div>
-   ${op?`<div class="sers"><div class="sh"><span></span><span>${it.seg?'Segundos':'Reps'}</span><span>Carga (kg)</span><span></span></div>${f.series.map((x,n)=>`<div class="ser ${x.feito?'ok':''}"><span>${n+1}ª</span><input class="sin" inputmode="${it.seg?'numeric':'decimal'}" value="${esc(x.reps)}" placeholder="${esc(x.pr||(it.seg?'s':'reps'))}" oninput="setSer('${ik}',${n},'reps',this.value)" aria-label="Repetições da série ${n+1}"><input class="sin" inputmode="decimal" value="${esc(x.carga)}" placeholder="${esc(x.pc||'kg')}" oninput="setSer('${ik}',${n},'carga',this.value)" aria-label="Carga da série ${n+1} em kg"><button class="sok ${x.feito?'on':''}" onclick="serieOk('${ik}',${n})" aria-label="Série ${n+1} feita" aria-pressed="${!!x.feito}">✓</button></div>`).join('')}
+   ${op?`<div class="sers"><div class="sh"><span></span><span>${it.seg?'Segundos':'Reps'}</span><span>Carga (kg)</span><span></span></div>${f.series.map((x,n)=>`<div class="ser ${x.feito?'ok':''}"><span>${n+1}ª</span><input class="sin" inputmode="${isCluster(x.pr)?'text':it.seg?'numeric':'decimal'}" value="${esc(x.reps)}" placeholder="${esc(x.pr||(it.seg?'s':'reps'))}" oninput="setSer('${ik}',${n},'reps',this.value)" aria-label="Repetições da série ${n+1}"><input class="sin" inputmode="decimal" value="${esc(x.carga)}" placeholder="${esc(x.pc||'kg')}" oninput="setSer('${ik}',${n},'carga',this.value)" aria-label="Carga da série ${n+1} em kg"><button class="sok ${x.feito?'on':''}" onclick="serieOk('${ik}',${n})" aria-label="Série ${n+1} feita" aria-pressed="${!!x.feito}">✓</button></div>`).join('')}
    <p style="font-size:12px;color:var(--mute);margin-top:10px;line-height:1.45">Em cinza: a meta e a carga da última vez. Digite o que você fez ou toque em ✓ para confirmar igual.</p></div>`:''}</div>`}).join('')}</div>
   <button class="btn" onclick="feedbackSheet()" ${iniciado?'':'disabled'}>Concluir treino</button>
   ${mt?`<div style="margin-top:18px">${mt}</div>`:''}
@@ -2022,8 +2034,8 @@ function cargasFeitas(e){/* números das séries feitas; treino antigo (sem seri
 const nivelAluno=()=>S.alunos[0]&&LV[S.alunos[0].nivel]?S.alunos[0].nivel:'base';
 function itemProg(k,nivel){const pres=EX[k].pres[nivel],pr=parsePres(pres);return{id:k,k,pres,n:pr.n,alvo:pr.alvo,seg:pr.seg,carga:'',descanso:REST_S[nivel]||60,obs:''}}
 function itemFicha(x,usados,nivel){
-  const k=String(x.chave||''),c=usados[k]=(usados[k]||0)+1,n=Math.min(12,Math.max(1,Math.round(Number(x.series))||3)),reps=String(x.reps==null?'':x.reps).trim();
-  return{id:c>1?k+'#'+c:k,k,pres:n+' × '+(reps||'—'),n,alvo:(reps.match(/\d+/)||[''])[0],seg:/\d\s*(s|seg|segundos?)\b/i.test(reps),carga:x.carga||'',descanso:Number(x.descanso)>0?Number(x.descanso):(REST_S[nivel]||60),obs:x.obs||''};
+  const k=String(x.chave||''),c=usados[k]=(usados[k]||0)+1,pl=planoDe(x),n=pl?pl.length:Math.min(12,Math.max(1,Math.round(Number(x.series))||3)),reps=String(x.reps==null?'':x.reps).trim();
+  return{id:c>1?k+'#'+c:k,k,pres:pl?planoTxt(pl):n+' × '+(reps||'—'),n,alvos:pl?pl.map(r=>isCluster(r)?r.replace(/\s/g,''):(r.match(/\d+/)||[''])[0]):null,alvo:(reps.match(/\d+/)||[''])[0],seg:/\d\s*(s|seg|segundos?)\b/i.test(reps),carga:x.carga||'',descanso:Number(x.descanso)>0?Number(x.descanso):(REST_S[nivel]||60),obs:x.obs||''};
 }
 function plano(){
   const a=S.alunos[0],nivel=nivelAluno(),fs=a?fichasDe(a.id):[];
@@ -2042,7 +2054,7 @@ function ensureSer(id){
     if(uc){const l=uc.filter(x=>cargaN(x.carga)!=null);const x=uc[i]&&cargaN(uc[i].carga)!=null?uc[i]:l[l.length-1];return x?String(cargaN(x.carga)).replace('.',','):fcs}
     const n=ult?cargaN(ult.carga):null;return n!=null?String(n).replace('.',','):fcs;
   };
-  f.series=Array.from({length:it.n},(_,i)=>({reps:'',carga:'',pr:it.alvo,pc:ant(i),feito:!!f.feito}));
+  f.series=Array.from({length:it.n},(_,i)=>({reps:'',carga:'',pr:it.alvos?it.alvos[i]:it.alvo,pc:ant(i),feito:!!f.feito}));
   if(f.feito&&f.carga){const n=cargaN(f.carga);if(n!=null)f.series.forEach(x=>x.carga=String(n).replace('.',','))}
   if(f.feito)f.series.forEach(fillSer);
   return f;
@@ -2106,7 +2118,7 @@ function fimTreinoSheet(nome,r,seq){
 async function salvarTreino(){
   const a=S.alunos[0],dia=diaAtual();
   const nome={facil:'Fácil',ok:'Ok',pesado:'Pesado'}[S.feel],tx=val('fb-tx').trim();
-  const row={aluno_id:a.id,data:hoje(),treino:dia.n,exercicios:dia.ex.map(it=>{const f=ensureSer(it.id),mx=maxCarga(f.series.filter(x=>x.feito));return{chave:it.k,feito:!!f.feito,carga:mx!=null?fmtKg(mx):'',series:f.series.map(x=>({reps:(n=>isFinite(n)?n:null)(pnum(x.reps)),carga:cargaN(x.carga),feito:!!x.feito}))}}),feedback:nome+(tx?': '+tx:'')};
+  const row={aluno_id:a.id,data:hoje(),treino:dia.n,exercicios:dia.ex.map(it=>{const f=ensureSer(it.id),mx=maxCarga(f.series.filter(x=>x.feito));return{chave:it.k,feito:!!f.feito,carga:mx!=null?fmtKg(mx):'',series:f.series.map(x=>({reps:repsNum(x.reps),cluster:isCluster(x.reps)?String(x.reps).replace(/\s/g,''):undefined,carga:cargaN(x.carga),feito:!!x.feito}))}}),feedback:nome+(tx?': '+tx:'')};
   busy('bt-fb',true,'Salvando…');
   try{const r=await Q(sb.from('apice_treinos_feitos').insert(row).select().single());
     const ant=trsDe(a.id).slice(),res=resumoTreino(row,ant);
@@ -2348,7 +2360,7 @@ function novoModelo(){S.ed={id:null,aluno_id:null,nome:'Modelo '+(modelos().leng
 function editarFicha(id){
   const f=S.fichas.find(x=>x.id===id);if(!f)return;
   S.ed={id:f.id,aluno_id:f.aluno_id||null,nome:f.nome||'',foco:f.foco||'',obs:f.obs||'',
-    ex:exs(f).map(x=>({chave:x.chave,series:Math.min(10,Math.max(1,Math.round(Number(x.series))||3)),reps:String(x.reps==null?'':x.reps),carga:x.carga||'',descanso:Number(x.descanso)>0?Number(x.descanso):null,obs:x.obs||''}))};
+    ex:exs(f).map(x=>({chave:x.chave,plano:planoDe(x),series:planoDe(x)?Math.min(10,planoDe(x).length):Math.min(10,Math.max(1,Math.round(Number(x.series))||3)),reps:String(x.reps==null?'':x.reps),carga:x.carga||'',descanso:Number(x.descanso)>0?Number(x.descanso):null,obs:x.obs||''}))};
   edRender();
 }
 function edRender(){
@@ -2365,10 +2377,11 @@ function edHTML(){
      <div class="edx-b"><button class="mini" ${i?'':'disabled'} onclick="edMove(${i},-1)" aria-label="Subir">↑</button><button class="mini" ${i<n-1?'':'disabled'} onclick="edMove(${i},1)" aria-label="Descer">↓</button><button class="mini red" onclick="edDel(${i})" aria-label="Remover">✕</button></div></div>
      <div class="edx-g">
       <div class="fld"><label>Séries</label><div class="stp"><button onclick="edSer(${i},-1)" aria-label="Menos uma série">−</button><b>${x.series}</b><button onclick="edSer(${i},1)" aria-label="Mais uma série">+</button></div></div>
-      <div class="fld"><label>Repetições</label><input value="${esc(x.reps)}" maxlength="20" placeholder="12 ou 8–10 ou 30 s" oninput="S.ed.ex[${i}].reps=this.value"></div>
+      <div class="fld"><label>Repetições</label>${x.plano?`<input value="Por série ↓" disabled aria-label="Repetições definidas por série">`:`<input value="${esc(x.reps)}" maxlength="20" placeholder="12 ou 8–10 ou 30 s" oninput="S.ed.ex[${i}].reps=this.value">`}</div>
       <div class="fld"><label>Carga (opcional)</label><input value="${esc(x.carga)}" maxlength="20" placeholder="Ex.: 20 kg" oninput="S.ed.ex[${i}].carga=this.value"></div>
       <div class="fld"><label>Descanso</label><select onchange="S.ed.ex[${i}].descanso=this.value?Number(this.value):null"><option value="">${esc(padrao)}</option>${(x.descanso&&!DESCANSOS.includes(x.descanso)?DESCANSOS.concat([x.descanso]).sort((p,q)=>p-q):DESCANSOS).map(d=>`<option value="${d}" ${x.descanso===d?'selected':''}>${d} s</option>`).join('')}</select></div>
      </div>
+     <div class="edx-p">${x.plano?`${x.plano.map((r,j)=>`<div class="pser"><span>${j+1}ª</span><input value="${esc(r)}" maxlength="20" placeholder="${isCluster(r)?'5+5+5':'12'}" oninput="S.ed.ex[${i}].plano[${j}]=this.value" aria-label="Repetições da série ${j+1}"><button class="mini ${isCluster(r)?'on':''}" onclick="edCluster(${i},${j})" aria-pressed="${isCluster(r)}">Cluster</button></div>`).join('')}<p class="phint">Cluster = mini-séries com pausa curta, ex.: 5+5+5. Use o − e + de Séries para tirar ou pôr séries.</p>`:''}<button class="lnk" onclick="edVariar(${i})">${x.plano?'Usar as mesmas repetições em todas as séries':'Repetições diferentes por série ou cluster'}</button></div>
      <div class="fld edx-o"><label>Observação (opcional)</label><input value="${esc(x.obs)}" maxlength="150" placeholder="Ex.: descida lenta, 3 segundos" oninput="S.ed.ex[${i}].obs=this.value"></div></div>`}).join('');
   return`<h4>${ed.id?'Editar':'Montar'} ${ed.aluno_id?'treino':'modelo'}${al?' · '+primeiro(al.nome):''}</h4>
   <div class="fld"><label>Nome *</label><input id="ed-nome" maxlength="40" value="${esc(ed.nome)}" placeholder="Treino A" autocomplete="off" oninput="S.ed.nome=this.value"></div>
@@ -2384,7 +2397,14 @@ function edHTML(){
 }
 function edMove(i,d){const l=S.ed.ex,j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];edRender()}
 function edDel(i){S.ed.ex.splice(i,1);edRender()}
-function edSer(i,d){const x=S.ed.ex[i];x.series=Math.min(10,Math.max(1,x.series+d));edRender()}
+function edSer(i,d){const x=S.ed.ex[i];x.series=Math.min(10,Math.max(1,x.series+d));
+  if(x.plano){while(x.plano.length<x.series){const l=x.plano.filter(r=>!isCluster(r));x.plano.push(l.length?l[l.length-1]:'12')}x.plano.length=x.series}
+  edRender()}
+function edVariar(i){const x=S.ed.ex[i];
+  if(x.plano){const l=x.plano.filter(r=>r.trim()&&!isCluster(r));x.reps=l[0]||x.reps||'12';x.series=x.plano.length;x.plano=null}
+  else{const r=String(x.reps||'').trim()||'12';x.plano=Array.from({length:x.series},()=>isCluster(r)?'12':r)}
+  edRender()}
+function edCluster(i,j){const pl=S.ed.ex[i].plano;if(!pl)return;pl[j]=isCluster(pl[j])?(String(pl[j]).match(/\d+/)||['12'])[0]:'5+5+5';edRender()}
 /* seletor de exercício */
 function edAdd(){
   if(S.ed.ex.length>=30){toast('Máximo de 30 exercícios por treino.');return}
@@ -2417,7 +2437,7 @@ function selRender(){
 function selPick(chave){
   const s=S.sel;if(!s||!S.ed)return;
   if(s.mode==='troca'&&S.ed.ex[s.i])S.ed.ex[s.i].chave=chave;
-  else{if(S.ed.ex.length>=30){toast('Máximo de 30 exercícios por treino.');return}S.ed.ex.push({chave,series:3,reps:'12',carga:'',descanso:null,obs:''})}
+  else{if(S.ed.ex.length>=30){toast('Máximo de 30 exercícios por treino.');return}S.ed.ex.push({chave,series:3,reps:'12',plano:null,carga:'',descanso:null,obs:''})}
   edRender();
   if(s.mode!=='troca'){const sh=document.querySelector('.sheet');if(sh)sh.scrollTop=sh.scrollHeight}
   S.sel=null;
@@ -2468,8 +2488,8 @@ async function salvarFicha(comoModelo){
   const ed=S.ed,nome=(ed.nome||'').trim();
   if(!nome){msg('Dê um nome ao treino.');return}
   if(!ed.ex.length){msg('Adicione pelo menos um exercício.');return}
-  for(const x of ed.ex){if(!String(x.reps||'').trim()){msg('Informe as repetições de '+exInfo(x.chave).nome+'.');return}}
-  const exercicios=ed.ex.map(x=>({chave:x.chave,series:x.series,reps:String(x.reps).trim(),carga:String(x.carga||'').trim()||null,descanso:x.descanso||null,obs:String(x.obs||'').trim()||null}));
+  for(const x of ed.ex){if(x.plano?x.plano.some(r=>!String(r||'').trim()):!String(x.reps||'').trim()){msg('Informe as repetições de '+(x.plano?'todas as séries de ':'')+exInfo(x.chave).nome+'.');return}}
+  const exercicios=ed.ex.map(x=>{const pl=x.plano?x.plano.map(r=>String(r).trim().replace(/\s*\+\s*/g,'+')):null;return{chave:x.chave,series:pl?pl.length:x.series,reps:pl?pl.join(' / ').slice(0,60):String(x.reps).trim(),plano:pl||undefined,carga:String(x.carga||'').trim()||null,descanso:x.descanso||null,obs:String(x.obs||'').trim()||null}});
   const base={nome:nome.slice(0,40),foco:(ed.foco||'').trim().slice(0,60)||null,exercicios,obs:(ed.obs||'').trim().slice(0,500)||null};
   msg('');busy(comoModelo?'bt-ed2':'bt-ed',true,'Salvando…');
   try{
